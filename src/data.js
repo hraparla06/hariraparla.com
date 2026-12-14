@@ -49,15 +49,6 @@ export const projects = [
     link: "", // TODO: GitHub link
   },
   {
-    name: "MySQLytix",
-    date: "", // e.g. "Oct 2026" (month and year), shown on the right like your experience dates
-    icon: "database", // dotted icon beside the project
-    description:
-      "A monitoring platform that helps teams keep their MySQL Aurora databases fast and healthy across AWS accounts. It flags anomalies with machine learning models and recommends query and configuration fixes.",
-    tags: ["Python", "AWS EKS", "Terraform", "S3", "Athena", "React"],
-    link: "", // TODO
-  },
-  {
     name: "QuantForge",
     date: "", // e.g. "Oct 2026" (month and year), shown on the right like your experience dates
     icon: "candles", // dotted icon beside the project
@@ -73,6 +64,15 @@ export const projects = [
     description:
       "A private desktop app that turns lecture recordings, slides, and papers into one searchable library. It runs entirely offline, and every answer cites the exact page, figure, or video timestamp.",
     tags: ["Python", "FastAPI", "SQLite", "FAISS", "whisper.cpp", "llama.cpp", "Tauri"],
+    link: "", // TODO
+  },
+  {
+    name: "MySQLytix",
+    date: "", // e.g. "Oct 2026" (month and year), shown on the right like your experience dates
+    icon: "database", // dotted icon beside the project
+    description:
+      "A monitoring platform that helps teams keep their MySQL Aurora databases fast and healthy across AWS accounts. It flags anomalies with machine learning models and recommends query and configuration fixes.",
+    tags: ["Python", "AWS EKS", "Terraform", "S3", "Athena", "React"],
     link: "", // TODO
   },
 ];
