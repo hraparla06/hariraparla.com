@@ -45,7 +45,7 @@ export const projects = [
     icon: "checklist", // dotted icon beside the project
     description:
       "An app for running AI agents that handle everyday tasks for you. Agents browse the web, connect to apps through MCP and OAuth, run on schedules, and pause for your approval before sensitive actions.",
-    tags: ["Python", "FastAPI", "React", "TypeScript", "Docker", "SQLite"],
+    tags: ["Python", "Go", "PostgreSQL", "gRPC", "NATS", "Docker", "Kubernetes"],
     link: "https://github.com/hraparla06/Agentdock",
   },
   {
@@ -54,7 +54,7 @@ export const projects = [
     icon: "candles", // dotted icon beside the project
     description:
       "An investment research and simulation platform for understanding how risky a portfolio really is. A parallel C++ Monte Carlo engine runs stress scenarios, and backtests use only the data available at each point in time.",
-    tags: ["C++", "Eigen", "Go", "Python", "PostgreSQL", "React"],
+    tags: ["C++20", "Go", "Python", "PostgreSQL", "Docker", "Eigen"],
     link: "https://github.com/hraparla06/QuantForge",
   },
   {
@@ -63,7 +63,7 @@ export const projects = [
     icon: "book", // dotted icon beside the project
     description:
       "A private desktop app that turns lecture recordings, slides, and papers into one searchable library. It runs entirely offline, and every answer cites the exact page, figure, or video timestamp.",
-    tags: ["Python", "FastAPI", "SQLite", "FAISS", "whisper.cpp", "llama.cpp", "Tauri"],
+    tags: ["Python", "Go", "Rust", "PostgreSQL", "FAISS", "Tantivy", "NATS", "gRPC", "Docker", "Kubernetes"],
     link: "https://github.com/hraparla06/KnowledgeOS",
   },
   {

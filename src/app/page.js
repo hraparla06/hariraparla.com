@@ -31,7 +31,14 @@ function Row({ children, href }) {
 }
 
 function Tech({ items }) {
-  return <p className="mt-3 font-mono text-xs text-graphite">{items.join(" · ")}</p>;
+  // each tag keeps its dot with it, so a wrapped line never starts with "·"
+  return (
+    <p className="mt-3 font-mono text-xs text-graphite">
+      {items.map((t, i) => (
+        <span key={t}><span className="whitespace-nowrap">{t}{i < items.length - 1 ? " ·" : ""}</span>{" "}</span>
+      ))}
+    </p>
+  );
 }
 
 export default function Home() {
