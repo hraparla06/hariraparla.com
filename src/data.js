@@ -25,7 +25,7 @@ export const about = [
 
 export const experience = [
   {
-    role: "Software Engineer Intern",
+    role: "Forward Deployed Engineer Intern",
     company: "IBM",
     team: "IBM Db2 Agentic AI",
     dates: "May 2026 – Aug 2026",
