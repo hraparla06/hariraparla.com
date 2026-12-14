@@ -27,7 +27,7 @@ function Section({ id, title, children }) {
 
 function Row({ children, href }) {
   const cls = `block border-b border-rule px-6 py-6 last:border-b-0 hover:bg-mist ${ease}`;
-  return href ? <a href={href} className={cls} {...ext(href)}>{children}</a> : <div className={cls}>{children}</div>;
+  return href ? <a href={href} className={`group ${cls}`} {...ext(href)}>{children}</a> : <div className={cls}>{children}</div>;
 }
 
 function Tech({ items }) {
@@ -103,7 +103,11 @@ export default function Home() {
                 {p.icon && <ProjectIcon kind={p.icon} />}
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                    <h3 className="text-lg font-semibold">{p.name}{p.link && " ↗"}</h3>
+                    <h3 className="text-lg font-semibold">
+                      {/* the name underlines when the row is hovered, so it reads as a link */}
+                      <span className={p.link ? "underline decoration-transparent decoration-2 underline-offset-4 transition-colors duration-150 group-hover:decoration-accent group-focus-visible:decoration-accent" : ""}>{p.name}</span>
+                      {p.link && <span className="ml-1 inline-block transition-transform duration-150 group-hover:-translate-y-0.5 group-hover:translate-x-0.5">↗</span>}
+                    </h3>
                     {p.date && <span className="font-mono text-xs text-graphite">{p.date}</span>}
                   </div>
                   <p className="mt-2 max-w-2xl leading-relaxed">{p.description}</p>
