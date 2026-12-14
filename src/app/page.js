@@ -61,8 +61,8 @@ export default function Home() {
           <div className="relative mx-auto max-w-2xl px-6 pb-16 pt-8 text-center md:pb-20 md:pt-10">
             <p className="text-xl leading-snug">{profile.tagline}</p>
             <div className="mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-3">
-              <a href={profile.github} {...ext(profile.github)} className={`inline-flex items-center gap-2 text-sm ${textLink}`}><GitHubIcon />GitHub</a>
               <a href={profile.linkedin} {...ext(profile.linkedin)} className={`inline-flex items-center gap-2 text-sm ${textLink}`}><LinkedInIcon />LinkedIn</a>
+              <a href={profile.github} {...ext(profile.github)} className={`inline-flex items-center gap-2 text-sm ${textLink}`}><GitHubIcon />GitHub</a>
               <a href={`mailto:${profile.email}`} className={`inline-flex items-center gap-2 text-sm ${textLink}`}><EmailIcon />Email</a>
             </div>
           </div>
@@ -112,9 +112,19 @@ export default function Home() {
             <p className="max-w-xl leading-relaxed text-graphite">
               I&apos;m always happy to talk about agents, databases, or internship opportunities. The best way to reach me is email.
             </p>
-            <a href={`mailto:${profile.email}`} className={`mt-4 inline-block break-all font-serif text-2xl tracking-[-0.02em] sm:text-3xl ${textLink}`}>
-              {profile.email}
-            </a>
+            <ul className="mt-5 space-y-3">
+              {[
+                { icon: <EmailIcon />, label: "Email", href: `mailto:${profile.email}`, text: profile.email },
+                { icon: <LinkedInIcon />, label: "LinkedIn", href: profile.linkedin, text: profile.linkedin.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "") },
+                { icon: <GitHubIcon />, label: "GitHub", href: profile.github, text: profile.github.replace(/^https?:\/\/(www\.)?/, "") },
+              ].map((c) => (
+                <li key={c.label} className="flex items-center gap-3">
+                  <span className="shrink-0 text-ink">{c.icon}</span>
+                  <span className="w-[4.75rem] shrink-0 font-medium">{c.label}:</span>
+                  <a href={c.href} {...(c.href.startsWith("mailto:") ? {} : ext(c.href))} className={`min-w-0 break-all ${textLink}`}>{c.text}</a>
+                </li>
+              ))}
+            </ul>
           </div>
         </Section>
       </main>
