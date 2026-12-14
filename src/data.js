@@ -46,7 +46,7 @@ export const projects = [
     description:
       "An app for running AI agents that handle everyday tasks for you. Agents browse the web, connect to apps through MCP and OAuth, run on schedules, and pause for your approval before sensitive actions.",
     tags: ["Python", "FastAPI", "React", "TypeScript", "Docker", "SQLite"],
-    link: "", // TODO: GitHub link
+    link: "https://github.com/hraparla06/Agentdock",
   },
   {
     name: "QuantForge",
@@ -55,7 +55,7 @@ export const projects = [
     description:
       "An investment research and simulation platform for understanding how risky a portfolio really is. A parallel C++ Monte Carlo engine runs stress scenarios, and backtests use only the data available at each point in time.",
     tags: ["C++", "Eigen", "Go", "Python", "PostgreSQL", "React"],
-    link: "", // TODO
+    link: "https://github.com/hraparla06/QuantForge",
   },
   {
     name: "Knowledge OS",
@@ -64,7 +64,7 @@ export const projects = [
     description:
       "A private desktop app that turns lecture recordings, slides, and papers into one searchable library. It runs entirely offline, and every answer cites the exact page, figure, or video timestamp.",
     tags: ["Python", "FastAPI", "SQLite", "FAISS", "whisper.cpp", "llama.cpp", "Tauri"],
-    link: "", // TODO
+    link: "https://github.com/hraparla06/KnowledgeOS",
   },
   {
     name: "MySQLytix",
@@ -73,6 +73,6 @@ export const projects = [
     description:
       "A monitoring platform that helps teams keep their MySQL Aurora databases fast and healthy across AWS accounts. It flags anomalies with machine learning models and recommends query and configuration fixes.",
     tags: ["Python", "AWS EKS", "Terraform", "S3", "Athena", "React"],
-    link: "", // TODO
+    link: "https://github.com/hraparla06/MySQLytix",
   },
 ];
