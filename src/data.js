@@ -20,7 +20,7 @@ export const profile = {
 export const intro = "sweep";
 
 export const about = [
-  "I enjoy building products that people use every day, from the interface they interact with to the systems and infrastructure behind them. Lately that's been agentic AI, on IBM's Db2 Agentic AI team and in my own apps like AgentDock.",
+  "I enjoy building products that people use every day, from the interface they interact with to the systems and infrastructure behind them. Lately that's been agentic AI, on IBM's Db2 Agentic AI team and in my own apps like AgentDock. I'm looking for a Summer 2027 software engineering internship where I can take that further in AI and backend systems.",
 ];
 
 export const experience = [

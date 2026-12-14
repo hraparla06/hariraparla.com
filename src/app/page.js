@@ -110,7 +110,7 @@ export default function Home() {
         <Section id="contact" title="Contact">
           <div className="px-6 py-6">
             <p className="max-w-xl leading-relaxed text-graphite">
-              I&apos;m always happy to talk about agents, databases, or internship opportunities. The best way to reach me is email.
+              Always happy to chat about AI agents, systems, or whatever you&apos;re building. Feel free to reach out on any of these.
             </p>
             <ul className="mt-5 space-y-3">
               {[
