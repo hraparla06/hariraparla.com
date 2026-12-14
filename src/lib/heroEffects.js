@@ -58,11 +58,28 @@ export function startHeroEffect(section, canvas, opts = {}) {
     if (!interacted) { S.mouse = null; effect.leave?.(); }
     intro = null; finishIntro();
   }
-  const hideLabel = () => { if (label) label.style.opacity = "0"; };
+  // the "hover · click & hold" label: shows with the intro, stays at least 2 s once the visitor
+  // starts playing with the name, then fades; scrolling away hides it right away
+  let labelState = "hidden", labelTimer = 0; // hidden → shown → gone
+  const hideLabel = () => {
+    clearTimeout(labelTimer);
+    if (label && labelState === "shown") label.style.opacity = "0";
+    labelState = "gone";
+  };
+  const hideLabelSoon = () => {
+    if (labelState !== "shown" || labelTimer) return;
+    labelTimer = setTimeout(hideLabel, 2000);
+  };
+  const showLabel = () => {
+    if (!label || labelState !== "hidden" || !opts.intro || window.scrollY > 40) return;
+    labelState = "shown";
+    label.style.display = "block"; requestAnimationFrame(() => (label.style.opacity = "1"));
+    if (interacted) hideLabelSoon();
+  };
   function startIntro() {
+    showLabel();
     if (reduce || interacted || window.scrollY > 40 || !opts.intro) { finishIntro(); return; }
     intro = { t0: performance.now() };
-    if (label) { label.style.display = "block"; requestAnimationFrame(() => (label.style.opacity = "1")); }
   }
   const ease = (t) => t * t * (3 - 2 * t);
   function runIntro() {
@@ -78,7 +95,7 @@ export function startHeroEffect(section, canvas, opts = {}) {
   }
   const onScroll = () => { if (window.scrollY > 40) { hideLabel(); if (intro) stopIntro(); } };
   window.addEventListener("scroll", onScroll, { passive: true });
-  window.addEventListener("hero:interact", hideLabel);
+  window.addEventListener("hero:interact", hideLabelSoon);
 
   function loop() {
     if (!S.alive) return;
@@ -114,7 +131,8 @@ export function startHeroEffect(section, canvas, opts = {}) {
     window.removeEventListener("pointerup", onUp);
     window.removeEventListener("pointercancel", onUp);
     window.removeEventListener("scroll", onScroll);
-    window.removeEventListener("hero:interact", hideLabel);
+    window.removeEventListener("hero:interact", hideLabelSoon);
+    clearTimeout(labelTimer);
     effect.cleanup?.();
     ctx.clearRect(0, 0, S.W, S.H);
   };
