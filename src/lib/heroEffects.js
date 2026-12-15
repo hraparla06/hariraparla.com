@@ -324,7 +324,7 @@ function particles(ctx, S, section, opts = {}) {
         const dir = Math.random() < 0.5 ? 1 : -1, depth = 0.3 + Math.random() * 0.7;
         const top = Math.max(8, box.y - 40), bot = Math.min(S.H - 8, box.y + box.h + 40);
         const yy = Math.random() < 0.7 ? box.y + box.h * (0.15 + Math.random() * 0.7) : top + Math.random() * (bot - top);
-        newComet(dir > 0 ? -20 : S.W + 20, yy, dir * (1.9 + depth * 4 + Math.random() * 1.15), (Math.random() - 0.5) * 0.5, depth, "drift");
+        newComet(dir > 0 ? -20 : S.W + 20, yy, dir * (1.7 + depth * 3.6 + Math.random() * 1.05), (Math.random() - 0.5) * 0.5, depth, "drift");
         nextComet = tNow + 1100 + Math.random() * 2200;
       }
       // While holding: a couple at a time zoom in from around the section, and a couple shoot back out.
