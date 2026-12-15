@@ -68,10 +68,13 @@ export function startHeroEffect(section, canvas, opts = {}) {
   };
   const hideLabelSoon = () => {
     if (labelState !== "shown" || labelTimer) return;
-    labelTimer = setTimeout(hideLabel, 2000);
+    labelTimer = setTimeout(hideLabel, 3000);
   };
+  const labelOffScreen = () => label.getBoundingClientRect().bottom <= 0;
   const showLabel = () => {
-    if (!label || labelState !== "hidden" || !opts.intro || window.scrollY > 40) return;
+    if (!label || labelState !== "hidden" || !opts.intro) return;
+    label.style.display = "block";
+    if (labelOffScreen()) { label.style.display = "none"; return; }
     labelState = "shown";
     label.style.display = "block"; requestAnimationFrame(() => (label.style.opacity = "1"));
     if (interacted) hideLabelSoon();
@@ -93,7 +96,10 @@ export function startHeroEffect(section, canvas, opts = {}) {
     const k = ease(t / D);
     S.mouse = { x: xA + (xB - xA) * k, y: y + Math.sin(k * Math.PI * 2) * b.h * 0.12 };
   }
-  const onScroll = () => { if (window.scrollY > 40) { hideLabel(); if (intro) stopIntro(); } };
+  const onScroll = () => {
+    if (window.scrollY > 40 && intro) stopIntro();
+    if (label && labelState === "shown" && labelOffScreen()) hideLabel();
+  };
   window.addEventListener("scroll", onScroll, { passive: true });
   window.addEventListener("hero:interact", hideLabelSoon);
 
