@@ -125,11 +125,20 @@ export function startHeroEffect(section, canvas, opts = {}) {
   };
   window.addEventListener("scroll", onScroll, { passive: true });
 
-  function loop() {
+  // Motion runs on a fixed clock of 120 steps a second, whatever the screen's refresh rate, so the
+  // comets, the push and snap-back, and the hold feel the same on a 60 Hz monitor as on a 120 Hz one.
+  const STEP_MS = 1000 / 120;
+  let last = 0, acc = 0;
+  function loop(now) {
     if (!S.alive) return;
     runIntro();
-    effect.step(); effect.draw();
+    if (!last) last = now;
+    acc += Math.min(now - last, 100); last = now; // cap catch-up after a pause (e.g. a background tab)
+    let steps = 0;
+    while (acc >= STEP_MS) { effect.step(); acc -= STEP_MS; steps++; }
+    effect.draw(steps);
     S.raf = S.visible ? requestAnimationFrame(loop) : 0;
+    if (!S.raf) last = 0;
   }
 
   effect = particles(ctx, S, section, opts);
@@ -407,7 +416,7 @@ function particles(ctx, S, section, opts = {}) {
         }
       }
     },
-    draw() {
+    draw(steps = 1) {
       ctx.clearRect(0, 0, S.W, S.H);
       const m = S.mouse, HOVER = 110 * scale + 30;
       const z = Math.max(1.3, Math.min(2.2, scale * 2));
@@ -466,10 +475,10 @@ function particles(ctx, S, section, opts = {}) {
       for (const q of ps) {
         const off = Math.hypot(q.x - q.hx, q.y - q.hy);
         if (dragging) {
-          q.heat = (q.heat || 0) + (Math.sqrt(power) - (q.heat || 0)) * 0.06;
+          q.heat = (q.heat || 0) + (Math.sqrt(power) - (q.heat || 0)) * (1 - Math.pow(0.94, steps));
           if (off > 8) q.glow = 1;
         } else if (q.glow) {
-          q.glow = Math.max(0, q.glow - 1 / 70); // cools back to ink over ~1.2 s
+          q.glow = Math.max(0, q.glow - steps / 140); // cools back to ink over ~1.2 s
           if (!q.glow) q.heat = 0;
         }
         const hue = mix(RGB_BLUE, RGB_HOT, Math.round((q.heat || 0) * 6) / 6); // a few shades, so lines batch
