@@ -1,10 +1,9 @@
 // Interactive name for the top section. Plain canvas, no libraries.
 // startHeroEffect(section, canvas, { intro }) → cleanup function. Redraws the section's <h1> as particles.
 // intro: "sweep" runs one invisible brush through the letters and shows a small label under the
-// name; comets only start once it has finished. It stops the moment the visitor moves, touches or
-// scrolls.
-// Drifting comets push only the blue copy behind the letters; the black letters stay put. Fires "hero:interact" on the first real interaction and "hero:introdone"
-// when the demo is over, so the hint popup can decide whether it is still needed.
+// name; comets only start once it has finished. It keeps playing if the visitor moves onto the
+// name, and stops only if they scroll away.
+// Drifting comets push only the blue copy behind the letters; the black letters stay put.
 
 const INK = "17,20,24";
 const BLUE = "31,78,156";
@@ -38,15 +37,20 @@ export function startHeroEffect(section, canvas, opts = {}) {
     if (interacted) return; interacted = true;
     window.dispatchEvent(new Event("hero:interact")); // the intro sweep keeps playing; it has its own brush
   };
-  const onMove = (e) => { interact(); S.mouse = pos(e); effect.move?.(S.mouse); if (reduce) effect.draw(); };
+  const onMove = (e) => {
+    interact(); S.mouse = pos(e); effect.move?.(S.mouse);
+    if (e.pointerType === "mouse" && effect.nearLetters?.(S.mouse)) labelOnLetters();
+    if (reduce) effect.draw();
+  };
   const onLeave = () => { S.mouse = null; effect.leave?.(); if (reduce) effect.draw(); };
   const onDown = (e) => {
     if (e.target.closest("a,button,input,textarea")) return;
     interact(); S.mouse = pos(e);
+    labelOnPress();
     if (effect.down?.(pos(e))) e.preventDefault();
     if (reduce) effect.draw();
   };
-  const onUp = () => effect.up?.();
+  const onUp = () => { clearTimeout(pressTimer); effect.up?.(); };
 
   // ── one-time intro demo ──
   const label = section.querySelector("[data-intro-label]");
@@ -58,26 +62,48 @@ export function startHeroEffect(section, canvas, opts = {}) {
     S.brush = null;
     intro = null; finishIntro();
   }
-  // the "hover · click & hold" label: shows with the intro, stays at least 2 s once the visitor
-  // starts playing with the name, then fades; scrolling away hides it right away
-  let labelState = "hidden", labelTimer = 0; // hidden → shown → gone
+  // The hint under the name teaches one thing at a time. With a mouse it starts as "hover over my
+  // name"; once the cursor is actually on the letters (and the hint has been up at least 4 s) it
+  // crossfades to "now click & hold", which stays 2.5 s or until they click and hold. Touch screens
+  // get a single "touch & hold". It hides early only when scrolled fully off screen.
+  const canHover = window.matchMedia?.("(hover: hover) and (pointer: fine)").matches;
+  const TEXT = { hover: "hover over my name", hold: "now click & hold", touch: "touch & hold" };
+  let labelStep = "hidden", labelShownAt = 0, labelTimer = 0, pressTimer = 0; // hidden → hover|touch → hold → gone
+  const labelText = label?.querySelector("[data-label-text]");
   const hideLabel = () => {
     clearTimeout(labelTimer);
-    if (label && labelState === "shown") label.style.opacity = "0";
-    labelState = "gone";
+    if (label && labelStep !== "hidden" && labelStep !== "gone") label.style.opacity = "0";
+    labelStep = "gone";
   };
-  const hideLabelSoon = () => {
-    if (labelState !== "shown" || labelTimer) return;
-    labelTimer = setTimeout(hideLabel, 3000);
+  const swapText = (key) => { // short crossfade between the two hints
+    if (!labelText) return;
+    labelText.style.opacity = "0";
+    setTimeout(() => { labelText.textContent = TEXT[key]; labelText.style.opacity = "1"; }, 250);
   };
+  const toHold = () => {
+    if (labelStep !== "hover") return;
+    labelStep = "hold"; swapText("hold");
+    clearTimeout(labelTimer); labelTimer = setTimeout(hideLabel, 250 + 2500);
+  };
+  function labelOnLetters() {
+    if (labelStep !== "hover" || labelTimer) return;
+    const wait = Math.max(500, labelShownAt + 4000 - performance.now()); // the hover hint stays up at least 4 s
+    labelTimer = setTimeout(() => { labelTimer = 0; toHold(); }, wait);
+  }
+  function labelOnPress() { // pressing and holding means they found it: hide the hint
+    if (labelStep === "hidden" || labelStep === "gone") return;
+    clearTimeout(pressTimer);
+    pressTimer = setTimeout(hideLabel, 300);
+  }
   const labelOffScreen = () => label.getBoundingClientRect().bottom <= 0;
   const showLabel = () => {
-    if (!label || labelState !== "hidden" || !opts.intro) return;
+    if (!label || labelStep !== "hidden" || !opts.intro) return;
     label.style.display = "block";
     if (labelOffScreen()) { label.style.display = "none"; return; }
-    labelState = "shown";
-    label.style.display = "block"; requestAnimationFrame(() => (label.style.opacity = "1"));
-    if (interacted) hideLabelSoon();
+    labelStep = canHover ? "hover" : "touch";
+    if (labelText) labelText.textContent = TEXT[labelStep];
+    labelShownAt = performance.now();
+    requestAnimationFrame(() => (label.style.opacity = "1"));
   };
   function startIntro() {
     showLabel();
@@ -98,10 +124,9 @@ export function startHeroEffect(section, canvas, opts = {}) {
   }
   const onScroll = () => {
     if (window.scrollY > 40 && intro) stopIntro();
-    if (label && labelState === "shown" && labelOffScreen()) hideLabel();
+    if (label && labelStep !== "hidden" && labelStep !== "gone" && labelOffScreen()) hideLabel();
   };
   window.addEventListener("scroll", onScroll, { passive: true });
-  window.addEventListener("hero:interact", hideLabelSoon);
 
   function loop() {
     if (!S.alive) return;
@@ -137,8 +162,7 @@ export function startHeroEffect(section, canvas, opts = {}) {
     window.removeEventListener("pointerup", onUp);
     window.removeEventListener("pointercancel", onUp);
     window.removeEventListener("scroll", onScroll);
-    window.removeEventListener("hero:interact", hideLabelSoon);
-    clearTimeout(labelTimer);
+    clearTimeout(labelTimer); clearTimeout(pressTimer);
     effect.cleanup?.();
     ctx.clearRect(0, 0, S.W, S.H);
   };
@@ -214,6 +238,12 @@ function particles(ctx, S, section, opts = {}) {
   return {
     resize: sample,
     box: () => box,
+    nearLetters(p) { // is the point on the letters themselves, not just somewhere in the section?
+      if (!box.w || p.x < box.x - 12 || p.x > box.x + box.w + 12 || p.y < box.y - 12 || p.y > box.y + box.h + 12) return false;
+      const r = Math.max(10, 14 * scale);
+      for (const q of ps) if (Math.abs(q.hx - p.x) < r && Math.abs(q.hy - p.y) < r) return true;
+      return false;
+    },
     cometsFrom(t) { nextComet = t; },
     down(p) {
       if (S.reduce || !nearName(p)) return false;

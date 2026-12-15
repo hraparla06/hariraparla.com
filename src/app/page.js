@@ -1,6 +1,5 @@
 import HeroEffect from "@/components/HeroEffect";
 import ProjectIcon from "@/components/ProjectIcon";
-import Hint from "@/components/Hint";
 import { profile, about, experience, projects } from "@/data";
 import { GitHubIcon, LinkedInIcon, EmailIcon } from "@/components/Icons";
 
@@ -61,8 +60,7 @@ export default function Home() {
           <div className="relative px-6 pb-2 pt-14 text-center sm:pt-20">
             <h1 className="mx-auto font-serif text-[clamp(3.25rem,12vw,9.5rem)] font-medium leading-none tracking-[-0.02em]">{profile.name}</h1>
             <p data-intro-label style={{ display: "none", opacity: 0 }} className="mt-3 font-mono text-xs uppercase tracking-[0.18em] text-graphite transition-opacity duration-500">
-              <span className="hidden sm:inline">hover · click &amp; hold</span>
-              <span className="sm:hidden">touch &amp; hold</span>
+              <span data-label-text className="inline-block transition-opacity duration-200">hover over my name</span>
             </p>
           </div>
           <div className="relative mx-auto max-w-2xl px-6 pb-16 pt-8 text-center md:pb-20 md:pt-10">
@@ -140,7 +138,6 @@ export default function Home() {
         </Section>
       </main>
 
-      <Hint />
 
       <footer className="mx-auto flex max-w-[900px] flex-wrap justify-between gap-2 px-6 py-8 font-mono text-xs text-graphite">
         <span>© {new Date().getFullYear()} {profile.fullName}</span>
