@@ -36,7 +36,7 @@ export function startHeroEffect(section, canvas, opts = {}) {
   let interacted = false;
   const interact = () => {
     if (interacted) return; interacted = true;
-    stopIntro(); window.dispatchEvent(new Event("hero:interact"));
+    window.dispatchEvent(new Event("hero:interact")); // the intro sweep keeps playing; it has its own brush
   };
   const onMove = (e) => { interact(); S.mouse = pos(e); effect.move?.(S.mouse); if (reduce) effect.draw(); };
   const onLeave = () => { S.mouse = null; effect.leave?.(); if (reduce) effect.draw(); };
@@ -55,7 +55,7 @@ export function startHeroEffect(section, canvas, opts = {}) {
   const finishIntro = () => { if (introDone) return; introDone = true; effect.cometsFrom?.(performance.now() + 500); window.dispatchEvent(new Event("hero:introdone")); };
   function stopIntro() {
     if (!intro) { finishIntro(); return; }
-    if (!interacted) { S.mouse = null; effect.leave?.(); }
+    S.brush = null;
     intro = null; finishIntro();
   }
   // the "hover · click & hold" label: shows with the intro, stays at least 2 s once the visitor
@@ -81,7 +81,7 @@ export function startHeroEffect(section, canvas, opts = {}) {
   };
   function startIntro() {
     showLabel();
-    if (reduce || interacted || window.scrollY > 40 || !opts.intro) { finishIntro(); return; }
+    if (reduce || window.scrollY > 40 || !opts.intro) { finishIntro(); return; }
     intro = { t0: performance.now() };
   }
   const ease = (t) => t * t * (3 - 2 * t);
@@ -92,9 +92,9 @@ export function startHeroEffect(section, canvas, opts = {}) {
     const y = b.y + b.h * 0.55, xA = b.x - 60, xB = b.x + b.w + 60;
     // an invisible brush from left to right
     const D = 1600;
-    if (t > D) { S.mouse = null; effect.leave?.(); intro = null; finishIntro(); return; }
+    if (t > D) { S.brush = null; intro = null; finishIntro(); return; }
     const k = ease(t / D);
-    S.mouse = { x: xA + (xB - xA) * k, y: y + Math.sin(k * Math.PI * 2) * b.h * 0.12 };
+    S.brush = { x: xA + (xB - xA) * k, y: y + Math.sin(k * Math.PI * 2) * b.h * 0.12 };
   }
   const onScroll = () => {
     if (window.scrollY > 40 && intro) stopIntro();
@@ -304,6 +304,11 @@ function particles(ctx, S, section, opts = {}) {
       for (const q of ps) {
         // momentum from a click burst
         q.x += q.vx; q.y += q.vy; q.vx *= 0.86; q.vy *= 0.86;
+        // the intro sweep is its own brush, so it plays on even while the visitor's cursor is on the name
+        if (S.brush && !held) {
+          const b = S.brush, dx = b.x - q.x, dy = b.y - q.y, d2 = dx * dx + dy * dy || 1, d = Math.sqrt(d2);
+          if (d < HOVER && !q.stay) { const f = Math.min(PUSH / d2, 9); q.x -= (dx / d) * f; q.y -= (dy / d) * f; }
+        }
         if (m) {
           const dx = m.x - q.x, dy = m.y - q.y, d2 = dx * dx + dy * dy || 1, d = Math.sqrt(d2);
           if (held) {
