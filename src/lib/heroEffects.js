@@ -7,7 +7,7 @@
 
 const INK = "17,20,24";
 const BLUE = "31,78,156";
-const COPY = "46,108,214"; // the dotted copy behind the name: a slightly brighter blue
+const BRIGHT = "59,130,246"; // the blue layer behind the name: brighter than the site blue
 // hold colours: pulled dots heat from the site blue toward a bright electric blue the longer
 // you hold, then carry that colour home on release and cool back to ink over about a second
 const RGB_INK = [17, 20, 24], RGB_BLUE = [31, 78, 156], RGB_HOT = [24, 146, 255];
@@ -63,12 +63,12 @@ export function startHeroEffect(section, canvas, opts = {}) {
     intro = null; finishIntro();
   }
   // The hint under the name teaches one thing at a time. With a mouse it starts as "hover over my
-  // name"; once the cursor is actually on the letters (and the hint has been up at least 4 s) it
-  // crossfades to "now click & hold", which stays 2.5 s or until they click and hold. Touch screens
+  // name" as soon as the page loads; the moment the cursor is actually on the letters it crossfades
+  // to "now click & hold", which stays 2.5 s or until they click and hold. Touch screens
   // get a single "touch & hold". It hides early only when scrolled fully off screen.
   const canHover = window.matchMedia?.("(hover: hover) and (pointer: fine)").matches;
   const TEXT = { hover: "hover over my name", hold: "now click & hold", touch: "touch & hold" };
-  let labelStep = "hidden", labelShownAt = 0, labelTimer = 0, pressTimer = 0; // hidden → hover|touch → hold → gone
+  let labelStep = "hidden", labelTimer = 0, pressTimer = 0; // hidden → hover|touch → hold → gone
   const labelText = label?.querySelector("[data-label-text]");
   const hideLabel = () => {
     clearTimeout(labelTimer);
@@ -85,10 +85,8 @@ export function startHeroEffect(section, canvas, opts = {}) {
     labelStep = "hold"; swapText("hold");
     clearTimeout(labelTimer); labelTimer = setTimeout(hideLabel, 250 + 2500);
   };
-  function labelOnLetters() {
-    if (labelStep !== "hover" || labelTimer) return;
-    const wait = Math.max(500, labelShownAt + 4000 - performance.now()); // the hover hint stays up at least 4 s
-    labelTimer = setTimeout(() => { labelTimer = 0; toHold(); }, wait);
+  function labelOnLetters() { // the moment the cursor reaches the letters, switch to the next hint
+    if (labelStep === "hover") toHold();
   }
   function labelOnPress() { // pressing and holding means they found it: hide the hint
     if (labelStep === "hidden" || labelStep === "gone") return;
@@ -102,7 +100,6 @@ export function startHeroEffect(section, canvas, opts = {}) {
     if (labelOffScreen()) { label.style.display = "none"; return; }
     labelStep = canHover ? "hover" : "touch";
     if (labelText) labelText.textContent = TEXT[labelStep];
-    labelShownAt = performance.now();
     requestAnimationFrame(() => (label.style.opacity = "1"));
   };
   function startIntro() {
@@ -150,7 +147,7 @@ export function startHeroEffect(section, canvas, opts = {}) {
   window.addEventListener("pointerup", onUp);
   window.addEventListener("pointercancel", onUp);
 
-  const begin = () => { resize(); if (!reduce) S.raf = requestAnimationFrame(loop); setTimeout(startIntro, 1000); };
+  const begin = () => { resize(); showLabel(); if (!reduce) S.raf = requestAnimationFrame(loop); setTimeout(startIntro, 1000); };
   (document.fonts?.ready || Promise.resolve()).then(begin);
 
   return () => {
@@ -183,7 +180,10 @@ function particles(ctx, S, section, opts = {}) {
   const prevColor = h1 ? h1.style.color : "";
   const prevTouch = holder ? holder.style.touchAction : "", prevSelect = holder ? holder.style.userSelect : "";
   if (holder) { holder.style.touchAction = "none"; holder.style.userSelect = "none"; }
-  let ps = [], box = { x: 0, y: 0, w: 0, h: 0 }, scale = 1;
+  // ps: points along each letter's outline, in order, so they can be joined into a solid line.
+  // bs: the blue layer behind ("grid" = a sparse dot grid filling the letters, "outline" = a sparse dotted outline).
+  let ps = [], bs = [], box = { x: 0, y: 0, w: 0, h: 0 }, scale = 1, seg = 2;
+  const blueStyle = opts.blue === "grid" ? "grid" : "outline";
   let dragging = false, downAt = 0, downPos = null, power = 0;
   // small comets: dotted streaks that drift across the name band from the left or right
   let comets = [], nextComet = opts.intro ? Infinity : performance.now() + 800, nextIn = 0, flashes = [];
@@ -213,23 +213,70 @@ function particles(ctx, S, section, opts = {}) {
     box = { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
     const A = fo.getImageData(0, 0, W, H).data;
     const inside = (x, y) => x >= 0 && y >= 0 && x < W && y < H && A[(y * W + x) * 4 + 3] > 127;
-    // evenly spaced dots along the edges: one edge pixel per small grid cell
-    const spacing = Math.max(1.4, Math.min(2.6, fs / 60)) * k, seen = new Set(), homes = [];
-    const ys = Math.max(0, Math.floor(y0 * k) - 4), ye = Math.min(H, Math.ceil(y1 * k) + 4);
-    const xs = Math.max(0, Math.floor(x0 * k) - 40), xe = Math.min(W, Math.ceil(x1 * k) + 40);
+    // trace each letter's outline with marching squares, then walk it and drop points at even spacing
+    const xs = Math.max(1, Math.floor(x0 * k) - 40), xe = Math.min(W - 1, Math.ceil(x1 * k) + 40);
+    const ys = Math.max(1, Math.floor(y0 * k) - 8), ye = Math.min(H - 1, Math.ceil(y1 * k) + 8);
+    const on = (x, y) => (inside(x, y) ? 1 : 0);
+    const adj = new Map(); // edge-midpoint key → neighbouring midpoints
+    const link = (a, b) => { (adj.get(a) || adj.set(a, []).get(a)).push(b); (adj.get(b) || adj.set(b, []).get(b)).push(a); };
+    const K = (x2, y2) => x2 * 65536 + y2; // midpoints in half-pixel units
     for (let y = ys; y < ye; y++) for (let x = xs; x < xe; x++) {
-      if (!inside(x, y)) continue;
-      if (inside(x - 1, y) && inside(x + 1, y) && inside(x, y - 1) && inside(x, y + 1)) continue; // not an edge
-      const key = ((x / spacing) | 0) + "," + ((y / spacing) | 0);
-      if (seen.has(key)) continue;
-      seen.add(key); homes.push([x / k, y / k]);
+      const c = on(x, y) * 8 + on(x + 1, y) * 4 + on(x + 1, y + 1) * 2 + on(x, y + 1);
+      if (c === 0 || c === 15) continue;
+      const T = K(2 * x + 1, 2 * y), R = K(2 * x + 2, 2 * y + 1), B = K(2 * x + 1, 2 * y + 2), L = K(2 * x, 2 * y + 1);
+      switch (c) {
+        case 1: case 14: link(L, B); break;
+        case 2: case 13: link(B, R); break;
+        case 3: case 12: link(L, R); break;
+        case 4: case 11: link(T, R); break;
+        case 6: case 9: link(T, B); break;
+        case 7: case 8: link(L, T); break;
+        case 5: link(L, T); link(B, R); break;
+        case 10: link(T, R); link(L, B); break;
+      }
     }
-    const old = ps; ps = homes.map(([hx, hy], i) => {
+    const loops = [], used = new Set();
+    for (const start of adj.keys()) {
+      if (used.has(start)) continue;
+      const loop = []; let prev = -1, cur = start;
+      while (cur !== undefined && !used.has(cur)) {
+        used.add(cur); loop.push([((cur / 65536) | 0) / 2 / k, (cur % 65536) / 2 / k]);
+        const n = adj.get(cur); const nx = n[0] !== prev ? n[0] : n[1]; prev = cur; cur = nx;
+      }
+      if (loop.length > 8) loops.push(loop);
+    }
+    const resample = (loop, step) => { // points every `step` px along a closed loop
+      const out = []; let carry = 0;
+      for (let i = 0; i < loop.length; i++) {
+        const [ax, ay] = loop[i], [bx, by] = loop[(i + 1) % loop.length], L = Math.hypot(bx - ax, by - ay);
+        let t = carry; while (t < L) { out.push([ax + ((bx - ax) * t) / L, ay + ((by - ay) * t) / L]); t += step; }
+        carry = t - L;
+      }
+      return out;
+    };
+    seg = Math.max(1.6, Math.min(3, fs / 55));
+    const homes = [];
+    for (const loop of loops) {
+      const pts = resample(loop, seg), base = homes.length;
+      pts.forEach(([hx, hy], i) => homes.push({ hx, hy, next: base + ((i + 1) % pts.length) }));
+    }
+    const old = ps; ps = homes.map((h, i) => {
       const p = old[i];
-      return { hx, hy, stay: i % 5 === 0, vx: 0, vy: 0, cx: 0, cy: 0, cvx: 0, cvy: 0, 
-        x: p ? p.x : S.reduce ? hx : hx + (Math.random() - 0.5) * 600,
-        y: p ? p.y : S.reduce ? hy : hy + (Math.random() - 0.5) * 360 };
+      return { ...h, vx: 0, vy: 0,
+        x: p ? p.x : S.reduce ? h.hx : h.hx + (Math.random() - 0.5) * 600,
+        y: p ? p.y : S.reduce ? h.hy : h.hy + (Math.random() - 0.5) * 360 };
     });
+    // blue layer: fewer, bigger, brighter dots
+    const blue = [];
+    if (blueStyle === "grid") {
+      const g = Math.max(5, Math.min(9, fs / 20));
+      for (let y = y0 + g / 2; y < y1; y += g) for (let x = x0 + g / 2; x < x1; x += g)
+        if (inside(Math.round(x * k), Math.round(y * k))) blue.push([x, y]);
+    } else {
+      const g = Math.max(4.5, Math.min(8, fs / 22));
+      for (const loop of loops) blue.push(...resample(loop, g));
+    }
+    bs = blue.map(([hx, hy]) => ({ hx, hy, cx: 0, cy: 0, cvx: 0, cvy: 0 }));
     h1.style.color = "transparent";
   }
 
@@ -308,7 +355,7 @@ function particles(ctx, S, section, opts = {}) {
         if (c.mode !== "drift") continue;
         const r = (9 + 9 * c.depth) * Math.max(1, scale), sp = Math.hypot(c.vx, c.vy) || 1, ux = c.vx / sp, uy = c.vy / sp;
         if (c.y < box.y + sh - r || c.y > box.y + box.h + sh + r) continue;
-        for (const q of ps) {
+        for (const q of bs) {
           const dx = q.hx + sh + q.cx - c.x, dy = q.hy + sh + q.cy - c.y;
           if (Math.abs(dx) > r || Math.abs(dy) > r) continue;
           const d = Math.hypot(dx, dy); if (d > r) continue;
@@ -318,7 +365,7 @@ function particles(ctx, S, section, opts = {}) {
           q.cvx += (px / pl) * f + ux * f * 0.3; q.cvy += (py / pl) * f + uy * f * 0.3;
         }
       }
-      for (const q of ps) { // the copy springs back quickly
+      for (const q of bs) { // the copy springs back quickly
         q.cvx = (q.cvx - q.cx * 0.07) * 0.84; q.cvy = (q.cvy - q.cy * 0.07) * 0.84;
         q.cx += q.cvx; q.cy += q.cvy;
       }
@@ -337,7 +384,7 @@ function particles(ctx, S, section, opts = {}) {
         // the intro sweep is its own brush, so it plays on even while the visitor's cursor is on the name
         if (S.brush && !held) {
           const b = S.brush, dx = b.x - q.x, dy = b.y - q.y, d2 = dx * dx + dy * dy || 1, d = Math.sqrt(d2);
-          if (d < HOVER && !q.stay) { const f = Math.min(PUSH / d2, 9); q.x -= (dx / d) * f; q.y -= (dy / d) * f; }
+          if (d < HOVER) { const f = Math.min(PUSH / d2, 9); q.x -= (dx / d) * f; q.y -= (dy / d) * f; }
         }
         if (m) {
           const dx = m.x - q.x, dy = m.y - q.y, d2 = dx * dx + dy * dy || 1, d = Math.sqrt(d2);
@@ -348,7 +395,7 @@ function particles(ctx, S, section, opts = {}) {
             // with dots streaming in toward the cursor.
             const f = Math.min((PULL * (0.15 + 0.85 * power)) / d2, FLING);
             q.x += (dx / d) * f; q.y += (dy / d) * f;
-          } else if (!dragging && d < HOVER && !q.stay) { // hover: push away (every fifth dot stays put)
+          } else if (!dragging && d < HOVER) { // hover: push the outline away
             const f = Math.min(PUSH / d2, 9);
             q.x -= (dx / d) * f; q.y -= (dy / d) * f;
           }
@@ -392,20 +439,32 @@ function particles(ctx, S, section, opts = {}) {
         ctx.strokeStyle = `rgba(${BLUE},${(0.6 * (1 - k)).toFixed(3)})`; ctx.lineWidth = 1.5;
         ctx.beginPath(); ctx.arc(f.x, f.y, 4 + k * 18, 0, Math.PI * 2); ctx.stroke();
       }
-      // blue copy of the name, sitting just behind and down-right of the black dots.
-      // It is faint at rest and shows through fully wherever the black dots have moved away.
-      // It also bends aside wherever a comet passes.
-      const sh = Math.max(3, 5 * scale);
+      // where has the black outline moved away? a coarse grid, so the blue layer can light up there
+      const CELL = 16, gw = Math.ceil(S.W / CELL) + 1, reveal = new Float32Array(gw * (Math.ceil(S.H / CELL) + 1));
       for (const q of ps) {
-        const moved = Math.min(1, Math.max(Math.hypot(q.x - q.hx, q.y - q.hy) / 12, Math.hypot(q.cx, q.cy) / 5));
-        const a = 0.14 + 0.78 * moved;
-        ctx.fillStyle = `rgba(${COPY},${a.toFixed(3)})`;
-        const bs = z * 0.95;
-        ctx.fillRect(q.hx + sh + q.cx - bs / 2, q.hy + sh + q.cy - bs / 2, bs, bs);
+        const mv = Math.min(1, Math.hypot(q.x - q.hx, q.y - q.hy) / 12);
+        if (mv < 0.05) continue;
+        const i = ((q.hy / CELL) | 0) * gw + ((q.hx / CELL) | 0);
+        if (mv > reveal[i]) reveal[i] = mv;
       }
+      // blue layer, just behind and down-right of the black outline: visible at rest, brighter wherever
+      // the outline has moved away, and bent aside by passing comets
+      const sh = Math.max(3, 4.5 * scale);
+      const bsz = blueStyle === "grid" ? Math.max(1.8, 2.6 * scale) : Math.max(1.6, 2.3 * scale);
+      const base = blueStyle === "grid" ? 0.42 : 0.5;
+      for (const q of bs) {
+        const r = reveal[((q.hy / CELL) | 0) * gw + ((q.hx / CELL) | 0)] || 0;
+        const a = Math.min(1, base + 0.55 * Math.max(r, Math.min(1, Math.hypot(q.cx, q.cy) / 5)));
+        ctx.fillStyle = `rgba(${BRIGHT},${a.toFixed(3)})`;
+        ctx.fillRect(q.hx + sh + q.cx - bsz / 2, q.hy + sh + q.cy - bsz / 2, bsz, bsz);
+      }
+      // black outline: neighbouring points are joined into a solid line; a joint that is stretched too
+      // far breaks, so the outline tears apart where it is pushed. Loose points are drawn as dots.
+      const paths = new Map(), dots = new Map();
+      const add = (map, col) => map.get(col) || map.set(col, new Path2D()).get(col);
+      const BREAK = seg * 3.2 + 3;
       for (const q of ps) {
         const off = Math.hypot(q.x - q.hx, q.y - q.hy);
-        let color, size = z;
         if (dragging) {
           q.heat = (q.heat || 0) + (Math.sqrt(power) - (q.heat || 0)) * 0.06;
           if (off > 8) q.glow = 1;
@@ -413,22 +472,23 @@ function particles(ctx, S, section, opts = {}) {
           q.glow = Math.max(0, q.glow - 1 / 70); // cools back to ink over ~1.2 s
           if (!q.glow) q.heat = 0;
         }
-        const hue = mix(RGB_BLUE, RGB_HOT, q.heat || 0);
-        if (dragging) {
-          color = off > 70 ? `rgba(${hue},0.95)` : off > 8 ? `rgba(${hue},0.75)` : `rgba(${INK},0.85)`;
-        } else if (q.glow > 0.01) { // flying home after a hold, still warm
-          const g = q.glow * q.glow * (3 - 2 * q.glow);
-          color = `rgba(${mix(RGB_INK, hue.split(",").map(Number), g)},${(0.88 + 0.07 * g).toFixed(3)})`;
-        } else if (m && Math.hypot(m.x - q.x, m.y - q.y) < HOVER * 1.3) {
-          if (q.stay) { color = `rgba(${BLUE},0.95)`; size = z * 0.85; }     // the dotted copy left behind
-          else if (off > 10) { color = `rgba(${BLUE},0.9)`; size = z * 0.7; } // pushed far: small and blue
-          else { color = `rgba(${INK},0.9)`; size = z * 1.25; }               // pushed a little: bigger
-        } else {
-          color = off > 10 ? `rgba(${BLUE},0.85)` : `rgba(${INK},0.88)`;
-        }
-        ctx.fillStyle = color;
-        ctx.fillRect(q.x - size / 2, q.y - size / 2, size, size);
+        const hue = mix(RGB_BLUE, RGB_HOT, Math.round((q.heat || 0) * 6) / 6); // a few shades, so lines batch
+        if (dragging) q.col = off > 8 ? hue : INK;
+        else if (q.glow > 0.01) { const g = Math.round(q.glow * q.glow * (3 - 2 * q.glow) * 5) / 5; q.col = mix(RGB_INK, hue.split(",").map(Number), g); }
+        else q.col = off > 10 ? BLUE : INK;
+        q.joined = false;
       }
+      for (const q of ps) {
+        const n = ps[q.next];
+        if (Math.abs(n.x - q.x) > BREAK || Math.abs(n.y - q.y) > BREAK) continue;
+        const path = add(paths, q.col === INK ? n.col : q.col);
+        path.moveTo(q.x, q.y); path.lineTo(n.x, n.y);
+        q.joined = n.joined = true;
+      }
+      ctx.lineWidth = Math.max(1.4, 2 * scale); ctx.lineCap = "round"; ctx.lineJoin = "round";
+      for (const [col, path] of paths) { ctx.strokeStyle = `rgba(${col},0.92)`; ctx.stroke(path); }
+      for (const q of ps) if (!q.joined) { const d = add(dots, q.col); d.rect(q.x - z / 2, q.y - z / 2, z, z); }
+      for (const [col, path] of dots) { ctx.fillStyle = `rgba(${col},0.9)`; ctx.fill(path); }
     },
     cleanup() { if (h1) h1.style.color = prevColor; if (holder) { holder.style.touchAction = prevTouch; holder.style.userSelect = prevSelect; } },
   };

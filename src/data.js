@@ -19,6 +19,9 @@ export const profile = {
 // "hover · click & hold" label. Set to "" to turn it off.
 export const intro = "sweep";
 
+// the blue layer behind the name: "outline" (a sparse dotted outline) or "grid" (a dot grid filling the letters)
+export const nameBlue = "outline";
+
 export const about = [
   "I enjoy building products that people use every day, from the interface they interact with to the systems and infrastructure behind them. Lately that's been agentic AI, on IBM's Db2 Agentic AI team and in my own apps like AgentDock. I'm looking for a Summer 2027 software engineering internship where I can take that further in AI and backend systems.",
 ];
