@@ -47,8 +47,8 @@ export const projects = [
     date: "", // e.g. "Oct 2026" (month and year), shown on the right like your experience dates
     icon: "checklist", // dotted icon beside the project
     description:
-      "An app for running AI agents that handle everyday tasks for you. Agents browse the web, connect to apps through MCP and OAuth, run on schedules, and pause for your approval before sensitive actions.",
-    tags: ["Python", "Go", "PostgreSQL", "gRPC", "NATS", "Docker", "Kubernetes"],
+      "A cloud platform where anyone can set up personal AI agents that browse the web, answer questions, and automate repetitive work, like finding a subletter on Facebook Marketplace. Agents connect to your accounts through MCP and OAuth, keep running on schedules while you're offline, and ask for approval before sending an email or running a command. Used daily by 30+ people.",
+    tags: ["Python", "Go", "Next.js", "PostgreSQL", "gRPC", "NATS", "Docker", "Kubernetes"],
     link: "https://github.com/hraparla06/Agentdock",
   },
   {
@@ -56,8 +56,8 @@ export const projects = [
     date: "", // e.g. "Oct 2026" (month and year), shown on the right like your experience dates
     icon: "candles", // dotted icon beside the project
     description:
-      "An investment research and simulation platform for understanding how risky a portfolio really is. A parallel C++ Monte Carlo engine runs stress scenarios, and backtests use only the data available at each point in time.",
-    tags: ["C++20", "Go", "Python", "PostgreSQL", "Docker", "Eigen"],
+      "An AI-powered investment research platform for understanding what's moving the market and how risky a portfolio really is. Research agents read current news, market trends, and SEC filings and cite every source, while a parallel C++ Monte Carlo engine runs stress scenarios and backtests use only the data available at each point in time.",
+    tags: ["C++20", "Go", "Python", "Next.js", "PostgreSQL", "Ollama", "Docker", "Eigen"],
     link: "https://github.com/hraparla06/QuantForge",
   },
   {
