@@ -47,7 +47,7 @@ export const projects = [
     date: "", // e.g. "Oct 2026" (month and year), shown on the right like your experience dates
     icon: "checklist", // dotted icon beside the project
     description:
-      "A cloud platform where anyone can set up personal AI agents that browse the web, answer questions, and automate repetitive work, like finding a subletter on Facebook Marketplace. Agents connect to your accounts through MCP and OAuth, keep running on schedules while you're offline, and ask for approval before sending an email or running a command. Used daily by 30+ people.",
+      "A cloud-hosted app where anyone can set up personal AI agents that browse the web, answer questions, and automate repetitive work, like finding a subletter on Facebook Marketplace. Agents connect to your accounts through MCP and OAuth, keep running on schedules while you're offline, and ask for approval before sending an email or running a command. Used daily by 30+ people.",
     tags: ["Python", "Go", "Next.js", "PostgreSQL", "gRPC", "NATS", "Docker", "Kubernetes"],
     link: "https://github.com/hraparla06/Agentdock",
   },
