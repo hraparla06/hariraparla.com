@@ -56,8 +56,8 @@ export const projects = [
     date: "", // e.g. "Oct 2026" (month and year), shown on the right like your experience dates
     icon: "candles", // dotted icon beside the project
     description:
-      "An AI-powered investment research platform for understanding what's moving the market and how risky a portfolio really is. Research agents read current news, market trends, and SEC filings and cite every source, while a parallel C++ Monte Carlo engine runs stress scenarios and backtests use only the data available at each point in time.",
-    tags: ["C++20", "Go", "Python", "Next.js", "PostgreSQL", "Ollama", "Docker", "Eigen"],
+      "An AI-powered research and paper trading platform for stocks and crypto, built to show what's moving the market and how risky a portfolio really is. Research agents read news and SEC filings and cite every source, a C++ matching engine and Monte Carlo simulator power trades and stress tests, and live prices and wallet activity stream in from 6 blockchains, including Ethereum, Bitcoin, and Solana.",
+    tags: ["C++20", "Go", "Python", "Next.js", "PostgreSQL", "WebSockets", "Blockchain RPC", "Ollama"],
     link: "https://github.com/hraparla06/QuantForge",
   },
   {
